@@ -5,9 +5,11 @@ import { AuthModule } from './auth/auth.module';
 import { UsersModule } from './users/users.module';
 import { ProductsModule } from './products/products.module';
 import { RolesModule } from './roles/roles.module';
+import { FilesModule } from './files/files.module';
 import { User } from './users/entities/user.entity';
 import { Role } from './roles/entities/role.entity';
 import { Product } from './products/entities/product.entity';
+import { File } from './files/entities/file.entity';
 
 @Module({
   imports: [
@@ -21,7 +23,7 @@ import { Product } from './products/entities/product.entity';
         username: configService.get<string>('DB_USERNAME'),
         password: configService.get<string>('DB_PASSWORD'),
         database: configService.get<string>('DB_DATABASE'),
-        entities: [User, Role, Product],
+        entities: [User, Role, Product, File],
         synchronize: configService.get<string>('NODE_ENV') !== 'production',
       }),
     }),
@@ -29,6 +31,7 @@ import { Product } from './products/entities/product.entity';
     UsersModule,
     ProductsModule,
     RolesModule,
+    FilesModule,
   ],
 })
 export class AppModule {}
