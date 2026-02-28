@@ -1,7 +1,7 @@
 # CLAUDE.md — nestjs-api
 
 ## Descripción
-API REST construida con NestJS + TypeScript. Incluye autenticación JWT con access/refresh tokens, control de roles y CRUD de productos.
+API REST construida con NestJS + TypeScript. Incluye autenticación JWT con access/refresh tokens, control de roles, CRUD de productos y sistema de archivos con deduplicación por contenido (SHA-256).
 
 ## Stack
 - **Framework:** NestJS 10
@@ -11,6 +11,8 @@ API REST construida con NestJS + TypeScript. Incluye autenticación JWT con acce
 - **Validación:** `class-validator` + `class-transformer`
 - **Passwords:** `bcrypt` (10 salt rounds)
 - **Runtime:** Node.js v20+
+- **Docs:** `@nestjs/swagger` — Swagger UI en `/api/docs`
+- **Archivos:** `multer` (memoryStorage) + `cookie-parser`
 
 ## Comandos frecuentes
 ```bash
@@ -30,9 +32,11 @@ src/
 │   └── dto/        # register.dto.ts, login.dto.ts
 ├── users/          # CRUD de usuarios (solo propio perfil + ADMIN)
 ├── products/       # CRUD de productos (lectura pública, escritura ADMIN)
+├── files/          # Upload/download con deduplicación SHA-256
 ├── roles/          # Entidad Role (sin controller propio)
 └── common/
     ├── decorators/ # @CurrentUser(), @Roles()
+    ├── filters/    # HttpExceptionFilter (global)
     ├── guards/     # JwtAuthGuard, RolesGuard
     └── enums/      # Role enum: 'admin' | 'user'
 ```
@@ -41,6 +45,7 @@ src/
 - **User** — email (unique), firstName, lastName, password (@Exclude), refreshToken (@Exclude), isActive, roles (ManyToMany eager), products (OneToMany)
 - **Role** — name (unique: 'admin' | 'user'), users (ManyToMany)
 - **Product** — name, description, price (decimal 10,2), stock, isActive, createdBy (ManyToOne → User)
+- **FileRecord** — originalName, storedName, mimeType, size, hash (SHA-256), path, uploadedBy (ManyToOne → User)
 - **Tabla intermedia:** `user_roles`
 
 ## Autenticación
@@ -65,11 +70,16 @@ src/
 | POST | /api/v1/products | JWT | ADMIN |
 | PATCH | /api/v1/products/:id | JWT | ADMIN |
 | DELETE | /api/v1/products/:id | JWT | ADMIN |
+| POST | /api/v1/files/upload | JWT | ADMIN, USER |
+| GET | /api/v1/files | JWT | ADMIN (todos), USER (propios) |
+| GET | /api/v1/files/:id/download | No | — |
 
 ## Convenciones del proyecto
 - `synchronize: true` en desarrollo (TypeORM crea/altera tablas automáticamente)
 - `whitelist: true` + `forbidNonWhitelisted: true` en ValidationPipe global
 - `ClassSerializerInterceptor` global → respeta `@Exclude()` en entidades
+- `HttpExceptionFilter` global → todas las respuestas de error tienen formato `{ statusCode, error, message, timestamp, path }`
+- Swagger UI en `/api/docs` con dos esquemas bearer: `access-token` y `refresh-token`
 - Los roles se asignan desde la tabla `roles` en DB (deben existir los registros 'admin' y 'user')
 - Prefijo global: `api/v1`
 - Variables de entorno en `.env` (no commitear)
