@@ -1,99 +1,246 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# nestjs-api
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+API REST construida con NestJS + TypeScript. Incluye autenticación JWT con access/refresh tokens, control de roles, CRUD de productos y sistema de archivos con deduplicación por contenido.
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://coveralls.io/github/nestjs/nest?branch=master" target="_blank"><img src="https://coveralls.io/repos/github/nestjs/nest/badge.svg?branch=master#9" alt="Coverage" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+## Stack
 
-## Description
+| Tecnología | Versión | Uso |
+|-----------|---------|-----|
+| NestJS | 10 | Framework principal |
+| TypeORM | 0.3 | ORM |
+| MySQL | — | Base de datos |
+| Passport + JWT | — | Autenticación |
+| class-validator | — | Validación de DTOs |
+| bcrypt | — | Hash de contraseñas |
+| multer | — | Upload de archivos |
+| Node.js | 20+ | Runtime |
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+## Requisitos previos
 
-## Project setup
+- Node.js v20+
+- MySQL corriendo en localhost:3306
+- Base de datos `nestjs_api` creada
 
-```bash
-$ npm install
+```sql
+CREATE DATABASE nestjs_api;
 ```
 
-## Compile and run the project
+## Instalación
 
 ```bash
-# development
-$ npm run start
-
-# watch mode
-$ npm run start:dev
-
-# production mode
-$ npm run start:prod
+npm install
 ```
 
-## Run tests
+Copiar el archivo de variables de entorno y completarlo:
 
 ```bash
-# unit tests
-$ npm run test
-
-# e2e tests
-$ npm run test:e2e
-
-# test coverage
-$ npm run test:cov
+cp .env.example .env
 ```
 
-## Deployment
+Asegurarse de tener los roles base en la DB antes de registrar usuarios. Se puede insertar manualmente o dejar que TypeORM cree la tabla y luego insertar:
 
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
+```sql
+INSERT INTO roles (name) VALUES ('admin'), ('user');
+```
 
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
+## Variables de entorno
+
+```env
+PORT=3000
+NODE_ENV=development
+
+DB_HOST=localhost
+DB_PORT=3306
+DB_USERNAME=root
+DB_PASSWORD=
+DB_DATABASE=nestjs_api
+
+JWT_ACCESS_SECRET=tu_secreto_aqui
+JWT_ACCESS_EXPIRATION=15m
+JWT_REFRESH_SECRET=tu_secreto_refresh_aqui
+JWT_REFRESH_EXPIRATION=7d
+```
+
+## Comandos
 
 ```bash
-$ npm install -g mau
-$ mau deploy
+npm run start:dev    # desarrollo con hot reload
+npm run build        # compilar a /dist
+npm run start:prod   # producción (requiere build previo)
+npm run lint         # ESLint con autofix
+npm run test         # unit tests
+npm run test:cov     # cobertura de tests
 ```
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
+## Estructura del proyecto
 
-## Resources
+```
+src/
+├── auth/               # Login, registro, refresh, logout
+│   ├── strategies/     # jwt.strategy.ts, jwt-refresh.strategy.ts
+│   ├── guards/         # jwt-refresh.guard.ts
+│   └── dto/            # register.dto.ts, login.dto.ts
+├── users/              # CRUD de usuarios
+├── products/           # CRUD de productos
+├── files/              # Upload/download de archivos
+│   └── entities/       # file.entity.ts
+├── roles/              # Entidad Role
+└── common/
+    ├── decorators/     # @CurrentUser(), @Roles()
+    ├── guards/         # JwtAuthGuard, RolesGuard
+    └── enums/          # Role enum: 'admin' | 'user'
+```
 
-Check out a few resources that may come in handy when working with NestJS:
+## Autenticación
 
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
+El sistema usa dos tokens JWT:
 
-## Support
+- **Access token**: corta duración (15 min por defecto), se envía en cada request
+- **Refresh token**: larga duración (7 días), solo se usa para renovar el access token
 
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
+```
+Authorization: Bearer <access_token>
+```
 
-## Stay in touch
+Al hacer login se reciben ambos tokens. Cuando el access token expira, usar el refresh token para obtener uno nuevo sin volver a hacer login.
 
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
+El refresh token se guarda **hasheado** con bcrypt en la base de datos. Al hacer logout se elimina de la DB, invalidando la sesión.
 
-## License
+## Endpoints
 
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+### Auth
+
+| Método | Ruta | Auth | Descripción |
+|--------|------|------|-------------|
+| POST | `/api/v1/auth/register` | No | Registrar usuario |
+| POST | `/api/v1/auth/login` | No | Iniciar sesión |
+| POST | `/api/v1/auth/refresh` | Refresh token | Renovar access token |
+| POST | `/api/v1/auth/logout` | JWT | Cerrar sesión |
+
+**Registro:**
+```json
+POST /api/v1/auth/register
+{
+  "firstName": "Juan",
+  "lastName": "Pérez",
+  "email": "juan@email.com",
+  "password": "miPassword123"
+}
+```
+
+**Login:**
+```json
+POST /api/v1/auth/login
+{
+  "email": "juan@email.com",
+  "password": "miPassword123"
+}
+```
+Respuesta:
+```json
+{
+  "accessToken": "eyJhbGci...",
+  "refreshToken": "eyJhbGci..."
+}
+```
+
+**Refresh:**
+```json
+POST /api/v1/auth/refresh
+{
+  "refreshToken": "eyJhbGci..."
+}
+```
+
+---
+
+### Usuarios
+
+| Método | Ruta | Auth | Rol | Descripción |
+|--------|------|------|-----|-------------|
+| GET | `/api/v1/users` | JWT | ADMIN | Listar todos los usuarios |
+| GET | `/api/v1/users/me` | JWT | — | Ver perfil propio |
+| PATCH | `/api/v1/users/me` | JWT | — | Editar perfil propio |
+
+---
+
+### Productos
+
+| Método | Ruta | Auth | Rol | Descripción |
+|--------|------|------|-----|-------------|
+| GET | `/api/v1/products` | No | — | Listar productos activos |
+| GET | `/api/v1/products/:id` | No | — | Ver producto |
+| POST | `/api/v1/products` | JWT | ADMIN | Crear producto |
+| PATCH | `/api/v1/products/:id` | JWT | ADMIN, USER | Editar producto |
+| DELETE | `/api/v1/products/:id` | JWT | ADMIN | Desactivar producto (soft delete) |
+
+**Crear producto:**
+```json
+POST /api/v1/products
+{
+  "name": "Producto A",
+  "description": "Descripción opcional",
+  "price": 99.99,
+  "stock": 100
+}
+```
+
+---
+
+### Archivos
+
+| Método | Ruta | Auth | Rol | Descripción |
+|--------|------|------|-----|-------------|
+| POST | `/api/v1/files/upload` | JWT | ADMIN, USER | Subir archivo |
+| GET | `/api/v1/files` | JWT | — | Listar archivos (USER: propios, ADMIN: todos) |
+| GET | `/api/v1/files/:id/download` | No | — | Descargar archivo |
+
+**Upload** (form-data):
+```
+campo: file
+valor: [archivo]
+```
+
+Tipos permitidos: `image/jpeg`, `image/png`, `image/gif`, `image/webp`, `application/pdf`
+Tamaño máximo: 5 MB
+
+**Deduplicación por contenido:** si se sube el mismo archivo dos veces (aunque con diferente nombre), no se guarda un duplicado en disco. El sistema identifica archivos por hash SHA-256. El usuario siempre ve el nombre con el que subió su archivo.
+
+```json
+// Respuesta de upload
+{
+  "id": 2,
+  "originalName": "foto-copia.jpg",
+  "storedFilename": "uuid-generado.jpg",
+  "hash": "e3b0c44298fc1c149af...",
+  "mimetype": "image/jpeg",
+  "size": 204800,
+  "uploadedBy": { "id": 1, "email": "user@email.com" },
+  "createdAt": "2026-01-01T00:00:00.000Z"
+}
+```
+
+Los archivos se guardan físicamente en la carpeta `uploads/` en la raíz del proyecto (no se commitea).
+
+---
+
+## Roles
+
+El sistema tiene dos roles: `admin` y `user`. Los roles se asignan desde la tabla `roles` en la DB. Un usuario puede tener múltiples roles.
+
+| Acción | ADMIN | USER |
+|--------|-------|------|
+| Ver productos | ✓ | ✓ |
+| Crear/eliminar productos | ✓ | ✗ |
+| Editar productos | ✓ | ✓ |
+| Ver todos los usuarios | ✓ | ✗ |
+| Subir archivos | ✓ | ✓ |
+| Ver todos los archivos | ✓ | ✗ (solo los propios) |
+
+## Notas de desarrollo
+
+- `synchronize: true` en desarrollo — TypeORM crea/altera las tablas automáticamente al arrancar
+- `synchronize: false` en producción — los cambios de schema deben hacerse manualmente con migraciones
+- La validación global usa `whitelist: true` + `forbidNonWhitelisted: true` — campos no declarados en el DTO son rechazados con 400
+- `ClassSerializerInterceptor` global respeta `@Exclude()` en entidades — los campos como `password` y `refreshToken` nunca se exponen en las respuestas
+- Prefijo global: `api/v1`
